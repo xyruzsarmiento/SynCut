@@ -4,11 +4,10 @@ import { createWriteStream, existsSync } from "node:fs";
 import { pipeline } from "node:stream/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+
 import sirv from "sirv";
 import { agents } from "./src/agents.mjs";
-import { pauses } from "./src/timing.mjs";
+import { extractSpeech, MediaError } from "./src/media.mjs";
 import { titleCard } from "./src/title.mjs";
 
 if (!existsSync(".studio/dist/index.html"))
@@ -73,44 +72,16 @@ createServer(async (req, res) => {
     if (path === "/api/groq" && !process.env.GROQ_API_KEY)
       return send(400, "Set GROQ_API_KEY and restart");
     await pipeline(req, createWriteStream(join(dir, "video")), { signal });
-    const { stderr } = await promisify(execFile)(
-      "ffmpeg",
-      [
-        "-nostdin",
-        "-hide_banner",
-        "-protocol_whitelist",
-        "file,pipe",
-        "-ss",
-        String(start),
-        "-i",
-        "video",
-        "-t",
-        String(duration),
-        "-vn",
-        "-ac",
-        "1",
-        "-ar",
-        "16000",
-        "-af",
-        "silencedetect=n=-36dB:d=0.7",
-        "speech.flac",
-      ],
-      { cwd: dir, signal, timeout: 90000 },
-    );
-    const cuts = pauses(stderr, duration);
-    if (path === "/api/local")
-      return send(200, { cuts, words: [], breaks: [] });
-    send(
-      200,
-      await agents(
-        await readFile(join(dir, "speech.flac")),
-        cuts,
-        brief,
-        duration,
-        signal,
-      ),
-    );
+    const { cuts, seconds } = await extractSpeech(dir, start, duration, signal);
+    const audio =
+      path === "/api/groq" ? await readFile(join(dir, "speech.flac")) : null;
+    // Release source footage before a remote request or a successful response.
+    await rm(dir, { recursive: true, force: true, maxRetries: 3 });
+    dir = undefined;
+    if (!audio) return send(200, { cuts, words: [], breaks: [] });
+    send(200, await agents(audio, cuts, brief, seconds, signal));
   } catch (e) {
+    if (e instanceof MediaError) return send(e.status, e.message);
     const message = /^(Groq \d+|No speech detected|Invalid proposal)$/.test(
       e.message,
     )
@@ -118,7 +89,7 @@ createServer(async (req, res) => {
       : path === "/api/title"
         ? "Title failed. Check Chrome and FFmpeg."
         : e.code === "ENOENT"
-          ? "Install FFmpeg and restart."
+          ? "Install FFmpeg and ffprobe and restart."
           : "Check the audio track, connection and model settings.";
     if (!res.destroyed) send(422, message);
   } finally {

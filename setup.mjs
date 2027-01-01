@@ -1,8 +1,22 @@
+import { digest, ensureInstall, matches } from "./install.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync, copyFileSync } from "node:fs";
 const pin = "1944e269faa7172670533228fbc6d06d652a23b0";
 const cwd = ".studio";
 const run = (cmd, args) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
+const inputs = ["Swarm.jsx", "swarm.css", "timing.mjs"];
+const stamp = cwd + "/dist/.syncut-built";
+const hash = digest([
+  "setup.mjs",
+  "install.mjs",
+  "package-lock.json",
+  ...inputs.map((name) => "src/" + name),
+]);
+if (process.argv.includes("--launch")) {
+  ensureInstall(".", ["sirv/package.json", "hyperframes/bin/hyperframes.mjs"]);
+  if (matches(stamp, hash) && existsSync(cwd + "/dist/index.html"))
+    process.exit(0);
+}
 if (!existsSync(cwd)) {
   execFileSync("git", ["init", cwd], { stdio: "inherit" });
 }
@@ -23,15 +37,11 @@ const git = (...args) =>
   }).trimEnd();
 if (git("rev-parse", "HEAD") !== pin)
   throw Error("Unexpected .studio revision");
-if (!existsSync(cwd + "/node_modules/vite/package.json")) {
-  run(process.execPath, [
-    process.env.npm_execpath,
-    "ci",
-    "--ignore-scripts",
-    "--no-audit",
-    "--no-fund",
-  ]);
-}
+ensureInstall(cwd, [
+  "vite/bin/vite.js",
+  "@vitejs/plugin-react/package.json",
+  "react/package.json",
+]);
 function patch(path, fn) {
   const source = git("show", "HEAD:" + path);
   const next = fn(source);
@@ -46,7 +56,7 @@ patch(
       "<Topbar",
       `<Topbar
         swarm={<Swarm {...{clip:selectedVisualSegment, version:historySignature, getProjectSnapshot,
-        getBrowserRuntimeProject, applyBrowserReview, rippleEditing, handleFiles, isEditorBusy, seekTo}} />}`,
+        getBrowserRuntimeProject, applyBrowserReview, rippleEditing, handleFiles, isEditorBusy, seekTo, captionSegments, captionTimeline, trackLocks, audioSegments}} />}`,
     ),
 );
 patch("src/components/Topbar.jsx", (s) =>
@@ -75,17 +85,32 @@ patch("src/components/LanguageIntro.jsx", (s) =>
 patch("src/lib/exportSettings.js", (s) =>
   s.replace('fileName: "ai-voiceover"', 'fileName: "SynCut"'),
 );
-patch("vite.config.mjs", (s) =>
-  s.replace(
-    "agentDiscoveryPlugin(), wanProxyPlugin(), react(), vibegarden()",
-    "react()",
-  ),
+patch(
+  "src/lib/silenceRemoval.js",
+  (s) =>
+    'import {retimeWords} from "../timing.mjs";\n' +
+    s.replace(
+      "const item = { ...caption, ...range, id: i ? crypto.randomUUID() : caption.id };",
+      "$&\n      if (Array.isArray(caption.words)) item.words = retimeWords(caption.words, clock, range);",
+    ),
 );
-for (const name of ["Swarm.jsx", "swarm.css", "timing.mjs"])
-  copyFileSync("src/" + name, cwd + "/src/" + name);
+patch("vite.config.mjs", (s) =>
+  s
+    .replace(
+      "agentDiscoveryPlugin(), wanProxyPlugin(), react(), vibegarden()",
+      "react()",
+    )
+    .replace(/^import (vibegarden|\{ wanProxyPlugin \}).*$/gm, "")
+    .replace(
+      "agentDiscoveryLinkHeader, agentDiscoveryPlugin",
+      "agentDiscoveryLinkHeader",
+    ),
+);
+for (const name of inputs) copyFileSync("src/" + name, cwd + "/src/" + name);
 run(process.execPath, [
   "node_modules/vite/bin/vite.js",
   "build",
   "--logLevel",
   "warn",
 ]);
+writeFileSync(stamp, hash);

@@ -1,3 +1,4 @@
+import { normalizeWords } from "./timing.mjs";
 import { createHash } from "node:crypto";
 const cache = new Map();
 async function groq(path, body, signal) {
@@ -57,7 +58,10 @@ export function review(words, gaps, story, caption) {
   };
 }
 export async function agents(audio, gaps, brief, duration, signal) {
-  const hash = createHash("sha256").update(audio).digest("hex");
+  const hash = createHash("sha256")
+    .update(audio)
+    .update(String(duration))
+    .digest("hex");
   let words = cache.get(hash);
   if (!words) {
     const form = new FormData();
@@ -70,15 +74,7 @@ export async function agents(audio, gaps, brief, duration, signal) {
     form.append("response_format", "verbose_json");
     form.append("timestamp_granularities[]", "word");
     const result = await groq("audio/transcriptions", form, signal);
-    words = (result.words || []).filter(
-      (w) =>
-        Number.isFinite(w.start) &&
-        Number.isFinite(w.end) &&
-        w.start >= 0 &&
-        w.end <= duration + 0.05 &&
-        w.end > w.start &&
-        typeof w.word === "string",
-    );
+    words = normalizeWords(result.words, duration);
     if (!words.length) throw Error("No speech detected");
     if (cache.size >= 8) cache.delete(cache.keys().next().value);
     cache.set(hash, words);

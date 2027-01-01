@@ -12,7 +12,7 @@ cd SynCut
 .\Start-SynCut.cmd
 ```
 
-The launcher downloads and builds the pinned editor on first use. Allow several minutes and a few GB of free disk space. Keep the terminal open while editing. Stop with Ctrl+C. The local address is [127.0.0.1:4788](http://127.0.0.1:4788).
+The launcher downloads and builds the pinned editor on first use. It checks dependency and editor versions on subsequent launches and rebuilds when the UI changes. Make sure both ffmpeg and ffprobe are on PATH. Allow several minutes and a few GB of free disk space. Keep the terminal open while editing. Stop with Ctrl+C. The local address is [127.0.0.1:4788](http://127.0.0.1:4788).
 
 For a manual install or after pulling updates, run these commands in the repo.
 
@@ -36,14 +36,14 @@ Local cuts, manual editing and title creation require no Groq subscription or ke
 
 Select **Swarm → Groq AI**, enter a brief and run. Try “Tanggalin ang paulit-ulit na salita. Iwan ang pause bago ang punchline.”
 
-- The browser sends the source file to the local Node process. FFmpeg extracts only the selected interval's audio. Groq receives audio for multilingual Whisper transcription, then the brief and indexed transcript for two parallel editors. The story editor also receives silence times. SynCut's Swarm does not send video frames to Groq.
-- Story suggests internal filler cuts and a title. Caption groups words without translating. The local reviewer rejects invalid indices and overlapping proposals. Speech cuts start unchecked. New captions require an empty unlocked caption track. Existing captions are protected from replacement.
+- The browser sends the source file to the local Node process. FFmpeg extracts the selected interval’s audio and discards source metadata, including location tags and chapter information, before upload. Groq receives audio for multilingual Whisper transcription, then the brief and indexed transcript for two parallel editors. The story editor also receives silence times. SynCut's Swarm does not send video frames to Groq.
+- Story suggests internal filler cuts and a title. Caption groups words without translating. The local reviewer rejects invalid indices and overlapping proposals. Speech cuts start unchecked. New captions require an empty unlocked caption track. The preview counts existing captions that will move, disappear or stay fixed. Retained word highlights follow the edited timeline.
 - The server holds up to eight transcripts in memory for reuse until restart. Temporary working files are removed after each job. On rate limits wait and retry or switch to Local cuts. Other optional upstream plugins may have separate network and billing requirements.
 
 ## Scope and testing
 
 This is an early desktop-browser build. The AI uses speech and silence. It cannot yet evaluate shots, reorder a story, guarantee an exact duration or run a local LLM. HyperFrames currently creates title clips. Captions are native editor cues. See [the longer-term plan](PLAN.md).
 
-Run `npm test` for timing, proposal checks, mock Groq requests and transcript reuse. Linux Chromium smoke testing covered import, pause removal, undo, MP4 export, simulated caption placement and HyperFrames title import. Windows and live Groq requests still need validation.
+Run `npm test` after building for timing, caption retiming, metadata stripping, media bounds, mock Groq requests and transcript reuse. Linux Chromium smoke testing covered import, pause removal, undo, MP4 export, simulated caption placement and HyperFrames title import. Windows and live Groq requests still need validation.
 
 The build fetches [Timeline Studio at 1944e26](https://github.com/MartinDelophy/ai-video-editor/tree/1944e269faa7172670533228fbc6d06d652a23b0) into .studio, applies SynCut's React integration and builds static assets. Keep edits in src and setup.mjs because .studio is generated. See [upstream MIT notice](TIMELINE-STUDIO-LICENSE.txt) and [model terms](https://github.com/MartinDelophy/ai-video-editor/blob/1944e269faa7172670533228fbc6d06d652a23b0/MODEL_LICENSES.md).

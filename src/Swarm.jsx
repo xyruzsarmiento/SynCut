@@ -4,6 +4,7 @@ import { Sparkle, X, Play, FilmStrip } from "@phosphor-icons/react";
 import {
   buildSilenceRemovalReview,
   canRemovePauses,
+  planCaptionCuts,
 } from "./lib/silenceRemoval.js";
 import { browserProjectFingerprint } from "./lib/browserEditPlan.js";
 import { cuesAfterCuts } from "./timing.mjs";
@@ -19,6 +20,10 @@ export function Swarm({
   handleFiles,
   isEditorBusy,
   seekTo,
+  captionSegments,
+  captionTimeline,
+  trackLocks,
+  audioSegments,
 }) {
   const [open, show] = useState(false),
     [cloud, enable] = useState(false),
@@ -47,8 +52,32 @@ export function Swarm({
   const chosen = draft?.cuts.filter((c) => c.enabled) || [];
   const cues =
     draft && captions
-      ? cuesAfterCuts(draft.words, chosen, draft.offset, draft.breaks)
+      ? cuesAfterCuts(
+          draft.words,
+          chosen,
+          draft.offset,
+          draft.breaks,
+          draft.duration,
+        )
       : [];
+  const impact =
+    !stale && chosen.length && captionSegments.length
+      ? planCaptionCuts(
+          {
+            trackLocks,
+            audioSegments,
+            captionSegments: captionSegments.map((c, i) => ({
+              ...c,
+              ...captionTimeline[i],
+            })),
+          },
+          chosen.map((c) => ({
+            start: draft.offset + c.start,
+            end: draft.offset + c.end,
+          })),
+          { rippleEditing, syncCaptions: true },
+        ).impact
+      : null;
   const fingerprint = (p, r) =>
     browserProjectFingerprint(p, rippleEditing, r.visualSegments, r);
   async function run(card = false) {
@@ -105,7 +134,7 @@ export function Swarm({
       }
       const data = await res.json();
       if (!data.words.length && !data.cuts.length) {
-        say("No internal pauses over 0.7 seconds found.");
+        say("No internal pauses of at least 0.7 seconds found.");
         return;
       }
       const offset = r.visualSegments
@@ -114,6 +143,7 @@ export function Swarm({
       set({
         ...data,
         offset,
+        duration: clip.duration,
         id: clip.id,
         version,
         ripple: rippleEditing,
@@ -228,8 +258,8 @@ export function Swarm({
               </>
             ) : (
               <p>
-                Find quiet gaps over 0.7s with FFmpeg. Keep a little breathing
-                room on both sides.
+                Find quiet gaps of at least 0.7s with FFmpeg. Keep a little
+                breathing room on both sides.
               </p>
             )}
             {busy ? (
@@ -260,6 +290,12 @@ export function Swarm({
                     Ripple {rippleEditing ? "on" : "off"} · Play jumps to the
                     original footage.
                   </p>
+                  {impact && (
+                    <p role="status">
+                      Existing captions · {impact.moved} retimed ·{" "}
+                      {impact.removed} removed · {impact.fixed} fixed
+                    </p>
+                  )}
                   {draft.cuts.map((c, i) => (
                     <div className="sc-row" key={i}>
                       <label>
