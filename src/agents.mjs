@@ -54,6 +54,29 @@ export function review(words, gaps, story, caption) {
     words,
     cuts: cuts.sort((a, b) => a.start - b.start),
     breaks: caption.breaks.filter(Number.isInteger),
+    callouts: (Array.isArray(story.callouts) ? story.callouts : [])
+      .slice(0, 10)
+      .flatMap((c) => {
+        if (
+          !Number.isInteger(c?.first) ||
+          !Number.isInteger(c.last) ||
+          !words[c.first] ||
+          !words[c.last] ||
+          c.first > c.last ||
+          c.last - c.first > 3
+        )
+          return [];
+        return [
+          {
+            time: words[c.first].start,
+            text: words
+              .slice(c.first, c.last + 1)
+              .map((w) => w.word)
+              .join(" ")
+              .slice(0, 36),
+          },
+        ];
+      }),
     title: String(story.title || "").slice(0, 54),
   };
 }
@@ -106,7 +129,7 @@ export async function agents(audio, gaps, brief, duration, signal) {
   };
   const [story, caption] = await Promise.all([
     ask(
-      'Story editor. Suggest removable internal filler or repeated phrases according to the brief. Use inclusive word indices. In keepGaps list the indices of silent gaps to preserve per the brief. Return {"keepGaps":[],"remove":[{"first":2,"last":3,"reason":"repeated phrase"}],"title":"short opening title"}. Use [] when unsure.',
+      'Story editor. Suggest removable internal filler or repeated phrases according to the brief. Use inclusive word indices. In keepGaps list the indices of silent gaps to preserve per the brief. Choose a short accurate title in the spoken language and 1-4 word key phrases to emphasize at topic changes, spaced at least 8 seconds apart. Return {"callouts":[{"first":12,"last":13}],"keepGaps":[],"remove":[{"first":2,"last":3,"reason":"repeated phrase"}],"title":"short opening title"}. Use [] when unsure.',
     ),
     ask(
       'Caption editor. Preserve Taglish. Choose phrase boundaries for readable groups of 3 to 6 words. Return the last word index of each phrase as {"breaks":[3,8]}.',

@@ -22,7 +22,7 @@ function wait(media, event) {
     };
   });
 }
-export async function sample(file) {
+export async function sample(file, sourceSignal) {
   const video = file.type.startsWith("video/");
   if (!video && !file.type.startsWith("image/"))
     throw Error("Choose photos or videos.");
@@ -42,11 +42,16 @@ export async function sample(file) {
     canvas.height = Math.round((96 * h) / w);
     canvas.height = Math.min(192, Math.max(32, canvas.height));
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
-    const seconds = video ? Math.min(20, media.duration) : 0;
-    const count = Math.max(1, Math.ceil(seconds * 2)),
+    const seconds = video
+      ? sourceSignal
+        ? media.duration
+        : Math.min(20, media.duration)
+      : 0;
+    const count = Math.max(1, Math.min(64, Math.ceil(seconds * 2))),
       frames = [];
     let thumb;
     for (let i = 0; i < count; i++) {
+      sourceSignal?.throwIfAborted();
       if (i) {
         const sought = wait(media, "seeked");
         media.currentTime = (seconds * i) / count;

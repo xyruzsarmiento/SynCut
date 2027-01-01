@@ -2,7 +2,9 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { derive, modes } from "./style.mjs";
 import { sample } from "./sample.mjs";
-import { speech, applyImport } from "./autoPlan.js";
+import { currentSource } from "./director.mjs";
+import { produce } from "./layers.js";
+import { speech, applyImport, signature } from "./autoPlan.js";
 import "./auto.css";
 const key = "syncut.styles.v1";
 function load() {
@@ -12,7 +14,8 @@ function load() {
   } catch {}
   return { styles: [], active: "" };
 }
-function Settings({ config, save, close }) {
+function Settings({ config, save, close, source, hasVisuals }) {
+  const [applyNow, choose] = useState(!!source);
   const [draft, set] = useState(
     config.styles.find((s) => s.id === config.active) ||
       config.styles[0] || { name: "My style", refs: [], mode: 0 },
@@ -54,9 +57,9 @@ function Settings({ config, save, close }) {
       status("");
     }
   }
-  function persist(next) {
+  function persist(next, apply = false) {
     try {
-      save(next);
+      save(next, apply);
     } catch {
       warn("Browser storage full or unavailable. Free space to save styles.");
     }
@@ -68,10 +71,13 @@ function Settings({ config, save, close }) {
       id: draft.id || crypto.randomUUID(),
       name: draft.name.trim(),
     };
-    persist({
-      active: style.id,
-      styles: [style, ...config.styles.filter((s) => s.id !== style.id)],
-    });
+    persist(
+      {
+        active: style.id,
+        styles: [style, ...config.styles.filter((s) => s.id !== style.id)],
+      },
+      applyNow && !!source,
+    );
   }
   function stop(e) {
     e.preventDefault();
@@ -198,13 +204,64 @@ function Settings({ config, save, close }) {
             disabled={!groq && !draft.groq}
             onChange={(e) => update({ groq: e.target.checked })}
           />{" "}
-          Groq captions · send imported video audio to Groq
+          Groq AI · send source audio to Groq for captions and story edits
         </label>
         <p>
           {groq
             ? "Optional. Local silence trimming runs without Groq."
             : "Local silence trimming enabled. Add GROQ_API_KEY to enable captions."}
         </p>
+        <div className="sc-options">
+          <label>
+            <input
+              type="checkbox"
+              checked={draft.graphics !== false}
+              onChange={(e) => update({ graphics: e.target.checked })}
+            />{" "}
+            Animated graphics
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              disabled={draft.graphics === false}
+              checked={draft.graphics !== false && draft.sound !== false}
+              onChange={(e) => update({ sound: e.target.checked })}
+            />{" "}
+            Sound effects
+          </label>
+          {draft.groq && (
+            <label>
+              <input
+                type="checkbox"
+                checked={!!draft.trimSpeech}
+                onChange={(e) => update({ trimSpeech: e.target.checked })}
+              />{" "}
+              Cut suggested fillers and repeats
+            </label>
+          )}
+          {draft.groq && draft.mode === 2 && draft.graphics !== false && (
+            <label>
+              <input
+                type="checkbox"
+                checked={draft.hyper !== false}
+                onChange={(e) => update({ hyper: e.target.checked })}
+              />{" "}
+              HyperFrames title
+            </label>
+          )}
+        </div>
+        {source ? (
+          <label className="sc-current">
+            <input
+              type="checkbox"
+              checked={applyNow}
+              onChange={(e) => choose(e.target.checked)}
+            />{" "}
+            Rebuild current edit from {source.name} · Undo available
+          </label>
+        ) : hasVisuals ? (
+          <p>New imports only. Existing tracks or trims are protected.</p>
+        ) : null}
         {error && <p role="alert">{error}</p>}
         <footer>
           {draft.id && (
@@ -230,7 +287,7 @@ function Settings({ config, save, close }) {
             disabled={!profile || !draft.name.trim()}
             onClick={activate}
           >
-            Save & activate
+            {source && applyNow ? "Save & edit now" : "Save & activate"}
           </button>
         </footer>
       </fieldset>
@@ -247,6 +304,15 @@ export function useAutoEdit(editor) {
   const latest = useRef(editor);
   latest.current = editor;
   const job = queue[0];
+  const [result, report] = useState("");
+  const runtime = open ? editor.getBrowserRuntimeProject() : null;
+  const source =
+    runtime && !job ? currentSource(runtime, editor.userAssets) : null;
+  useEffect(() => {
+    if (!result) return;
+    const t = setTimeout(() => report(""), 12000);
+    return () => clearTimeout(t);
+  }, [result]);
   function importFiles(files) {
     if (!active) return editor.handleFiles(files);
     const assets =
@@ -269,7 +335,7 @@ export function useAutoEdit(editor) {
     }
     function fail(e) {
       if (!signal.aborted) {
-        latest.current.notify(e.message || "Auto edit failed");
+        report(e.message || e.code || "Auto edit failed");
         finish();
       }
     }
@@ -278,7 +344,7 @@ export function useAutoEdit(editor) {
       if (signal.aborted) return;
       const e = latest.current,
         asset = e.userAssets.find((a) => a.id === job.id);
-      if (!asset) return finish();
+      if (!asset) return fail(Error("Source no longer in library"));
       if (asset.mediaUnavailable) return fail(Error("Cannot read " + job.name));
       if (asset.preparing || !asset.width || e.isEditorBusy()) {
         if (Date.now() - start > 300000)
@@ -288,18 +354,21 @@ export function useAutoEdit(editor) {
         return;
       }
       if (!data) {
-        status(
-          asset.type === "image"
-            ? "Styling"
-            : job.style.groq
-              ? "Analyzing speech"
-              : "Checking pauses",
-        );
-        speech(asset, job.style, signal).then(poll).catch(fail);
+        produce(
+          asset,
+          job.style,
+          signal,
+          (message) => {
+            if (!signal.aborted) status(message);
+          },
+          speech,
+        )
+          .then(poll)
+          .catch(fail);
         return;
       }
       try {
-        applyImport(e, asset, job.style, data);
+        report(applyImport(e, asset, job.style, data, job.replace));
         finish();
       } catch (err) {
         fail(err);
@@ -329,13 +398,32 @@ export function useAutoEdit(editor) {
         {open && (
           <Settings
             config={config}
+            source={source}
+            hasVisuals={!!runtime.visualSegments.length}
             close={() => show(false)}
-            save={(next) => {
+            save={(next, apply) => {
+              const replace = apply ? signature(editor) : null;
               localStorage.setItem(key, JSON.stringify(next));
               setConfig(next);
+              if (replace)
+                setQueue([
+                  {
+                    replace,
+                    id: source.id,
+                    name: source.name,
+                    style: next.styles[0],
+                  },
+                ]);
+              else if (!next.active) setQueue([]);
               show(false);
             }}
           />
+        )}
+        {!job && result && (
+          <aside role="status" className="sc-job">
+            <span>{result}</span>
+            <button onClick={() => report("")}>Dismiss</button>
+          </aside>
         )}
         {job && (
           <aside className="sc-job" role="status">

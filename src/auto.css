@@ -177,3 +177,25 @@ button.sc-open {
     max-width: 90px;
   }
 }
+.sc-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 0 0 16px;
+}
+.sc-current {
+  display: block;
+  overflow-wrap: anywhere;
+  background: #14352e;
+  color: #a5f6df;
+  padding: 10px;
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+.sc-dialog input[type="checkbox"] {
+  accent-color: #74efcf;
+}
+.sc-job span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -5,6 +5,7 @@ export function measure(frames, width, height, seconds) {
     chroma = 0,
     change = 0,
     jumps = 0;
+  const scenes = [];
   const bins = new Map();
   for (const [i, f] of frames.entries()) {
     let delta = 0;
@@ -31,10 +32,14 @@ export function measure(frames, width, height, seconds) {
     }
     delta /= f.length * 0.75;
     change += delta;
-    if (delta > 45) jumps++;
+    if (delta > 45) {
+      jumps++;
+      scenes.push((seconds * i) / frames.length);
+    }
   }
   const pixels = (frames.length * frames[0].length) / 4;
   return {
+    scenes,
     ratio: width / height,
     warmth: warmth / pixels,
     chroma: chroma / pixels,

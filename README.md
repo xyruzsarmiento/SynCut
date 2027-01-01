@@ -26,13 +26,19 @@ npm start
 
 1. Choose **Settings → Auto edit** or the **✦ Auto edit** shortcut. Name your style and choose Talking head, Storytelling or Motion graphics. These presets control zoom strength, timing and caption size.
 2. Add three reference photos or browser-playable videos. SynCut estimates framing, warmth, saturation and an accent color. It samples video frames twice per second for up to 20 seconds to estimate motion and pacing. Photo-only styles use preset timing. This approximates a look. It doesn't generate illustrations, recreate specific graphics or copy soundtracks.
-3. Optionally enable Groq captions for this style. This sends audio from future eligible video imports to Groq through the local server. Leave it off for local editing.
-4. Click **Save & activate** once. The shortcut shows the active name. Drop files into the media panel or canvas, or use the file picker. SynCut queues them in order and appends each result automatically. The first visual sets the canvas ratio and fills the frame, which can crop edges. Later imports keep the project ratio.
+3. Turn on **Groq AI** for transcription, animated word highlights, an opening title and key phrases. This sends audio from the current rebuild and future eligible imports to Groq through the local server. Leave it off for local editing. Spoken-word cuts require a separate opt-in. Review those edits before publishing.
+4. Click **Save & activate** once. If you already imported a single source, leave **Rebuild current edit** checked and use **Save & edit now** to replace the edit from the original in the library. This discards changes to that source in the current edit, including adjustments to its generated layers. Undo restores the previous edit. Uncheck it for future imports only. The shortcut shows the active name. Drop files into the media panel or canvas, or use the file picker. SynCut queues them in order and appends each result automatically. The first visual sets the canvas ratio and fills the frame, which can crop edges. Later imports keep the project ratio.
 5. Edit the keyframes, cuts and captions directly. Ctrl+Z undoes one completed import at a time. **Cancel all** stops pending imports and keeps the files in the library. Use **Turn off** to restore manual imports. Choose **＋ New style** to save another profile.
+
+### What happens after import
+
+SynCut samples up to 64 frames across each source to estimate color differences and locate large visual changes. FFmpeg detects quiet sections. When enabled, Groq transcribes speech and runs story and caption requests in parallel. The local planner maps the retained phrases and visual changes to the shortened timeline. Animated graphics and synthesized taps or sweeps appear on separate editable tracks. Without speech analysis, the graphics are focus accents. With speech analysis, they can include title and phrase overlays. Motion graphics mode can render a HyperFrames title for clips at least 2.5 seconds long. Rendering can take time. If the renderer fails, a locally animated text overlay takes its place.
+
+The progress message shows the current stage. The editor checks duration, caption timing and generated media before applying a single undoable edit. A summary counts cuts, captions, graphics and sounds. Mixed timelines, independent tracks and pre-trimmed originals are excluded from rebuilding. Existing drafts created by this version can be rebuilt if their original source is still available and their generated tracks are unlocked.
 
 Styles, reference filenames, small thumbnails and measurements stay in this browser across projects. Clearing site data removes them. Reference files stay outside your timeline and are never sent to Groq. Audio-only imports stay in the library unless dropped on a music track.
 
-For videos up to five minutes and 1 GiB, FFmpeg checks pauses. Groq can protect pauses and add timed captions where the caption track is available. Auto edit leaves proposed spoken-word deletions out. If Groq fails, SynCut tries local trimming. Silent videos, larger files and failed audio analysis still get visual edits. Processing time depends on the files and hardware.
+For videos up to five minutes and 1 GiB, FFmpeg checks pauses. Groq can protect pauses and add timed captions where the caption track is available. Enable **Cut suggested fillers and repeats** to apply proposed speech cuts automatically. If Groq fails, SynCut tries local trimming. Silent videos, larger files and failed audio analysis still get visual edits. Processing time depends on the files and hardware.
 
 ## Review cuts manually
 
@@ -54,8 +60,8 @@ Select **Swarm → Groq AI**, enter a brief and run. Try “Tanggalin ang paulit
 
 ## Scope and testing
 
-This is an early desktop-browser build. The AI uses speech and silence. It cannot yet evaluate shots, reorder a story, guarantee an exact duration or run a local LLM. HyperFrames currently creates title clips. Captions are native editor cues. See [the longer-term plan](PLAN.md).
+This is an early desktop-browser build. The AI uses speech and silence. Local frame comparisons detect changes in appearance, with no semantic understanding of scenes. SynCut cannot yet reorder a story, guarantee an exact duration or run a local LLM. HyperFrames currently creates title clips. Captions are native editor cues. See [the longer-term plan](PLAN.md).
 
-Run `npm test` after building for timing, caption retiming, metadata stripping, media bounds, mock Groq requests and transcript reuse. Linux Chromium smoke testing covered import, pause removal, undo, MP4 export, simulated caption placement and HyperFrames title import. Windows and live Groq requests still need validation.
+Run `npm test` after building for timing, caption retiming, metadata stripping, media bounds, mock Groq requests and transcript reuse. Linux Chromium smoke testing covered import, pause removal, undo, MP4 export, simulated caption placement, rebuilding a current clip, layered effects and HyperFrames title rendering. Windows and live Groq requests still need validation.
 
 The build fetches [Timeline Studio at 1944e26](https://github.com/MartinDelophy/ai-video-editor/tree/1944e269faa7172670533228fbc6d06d652a23b0) into .studio, applies SynCut's React integration and builds static assets. Keep edits in src and setup.mjs because .studio is generated. See [upstream MIT notice](TIMELINE-STUDIO-LICENSE.txt) and [model terms](https://github.com/MartinDelophy/ai-video-editor/blob/1944e269faa7172670533228fbc6d06d652a23b0/MODEL_LICENSES.md).

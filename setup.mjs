@@ -10,6 +10,8 @@ const inputs = [
   "style.mjs",
   "sample.mjs",
   "autoPlan.js",
+  "layers.js",
+  "director.mjs",
   "Swarm.jsx",
   "swarm.css",
   "timing.mjs",
@@ -67,6 +69,13 @@ patch(
         `const dropStyle=useDropStyle({userAssets,handleFiles,isEditorBusy,getProjectSnapshot,getBrowserRuntimeProject,applyBrowserReview,rippleEditing,trackLocks,captionTimeline,notify});
     const webMcp = useWebMcpEditor`,
       )
+      .replace(
+        "...templateMedia.overlays];",
+        `...templateMedia.overlays.map(c=>{
+        if(c.generatedBy!=="SynCut"||!c.blob||c.src)return c;
+        const src=URL.createObjectURL(c.blob);imageUrlRefs.current.add(src);return {...c,src}
+      })];`,
+      )
       .replace("handleFiles(files);", "dropStyle.importFiles(files);")
       .replace(
         "handleFiles(event.target.files);",
@@ -99,6 +108,32 @@ patch("src/components/Topbar.jsx", (s) =>
       "{dropStyle.button}{swarm}",
     ),
 );
+patch(
+  "src/lib/captionFonts.js",
+  (s) =>
+    'import {wordRange} from "../director.mjs";\n' +
+    s
+      .replace(
+        "resolveCaptionStyleForSegment(captionStyle = {}, segment = null)",
+        "resolveCaptionStyleForSegment(captionStyle = {}, segment = null, time)",
+      )
+      .replace(
+        "highlightRanges: segment?.highlightRanges || []",
+        "highlightRanges: wordRange(segment,time)",
+      ),
+);
+for (const [file, clock] of [
+  ["components/PreviewStage.jsx", "currentTime"],
+  ["lib/offlineVideoExport.js", "time"],
+  ["lib/media.js", "elapsed"],
+]) {
+  patch("src/" + file, (s) =>
+    s.replace(
+      /resolveCaptionStyleForSegment\(([^,]+), (activeCaptionSegment|caption)\)/g,
+      `resolveCaptionStyleForSegment($1, $2, ${clock})`,
+    ),
+  );
+}
 patch("index.html", (s) =>
   s.replace(/<title>[\s\S]*?<\/head>/, "<title>SynCut • Studio</title></head>"),
 );

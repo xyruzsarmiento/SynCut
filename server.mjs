@@ -49,14 +49,14 @@ createServer(async (req, res) => {
   ]);
   active = true;
   try {
-    const { start, duration, brief, vertical } = JSON.parse(
+    const { start, duration, brief, vertical, accent } = JSON.parse(
       decodeURIComponent(req.headers["x-syncut"]),
     );
     if (typeof brief !== "string" || brief.length > 600)
       return send(400, "Invalid text");
     dir = await mkdtemp(join(tmpdir(), "syncut-"));
     if (path === "/api/title") {
-      const data = await titleCard(dir, brief, vertical, signal);
+      const data = await titleCard(dir, brief, vertical, signal, accent);
       res.writeHead(200, { "Content-Type": "video/mp4" });
       return res.end(data);
     }
