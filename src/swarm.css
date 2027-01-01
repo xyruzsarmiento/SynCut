@@ -1,0 +1,109 @@
+.sc-launch,
+.sc button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 9px;
+  padding: 9px 12px;
+  font: 600 13px system-ui;
+  cursor: pointer;
+  background: #2a303a;
+  color: #edf2f9;
+}
+button.sc-launch,
+.sc button.cta {
+  background: #74efcf;
+  color: #08231c;
+}
+.sc {
+  position: fixed;
+  z-index: 9999;
+  right: 14px;
+  top: 64px;
+  width: min(365px, 94vw);
+  max-height: calc(100dvh - 80px);
+  overflow: auto;
+  padding: 21px;
+  border-radius: 18px;
+  border: 1px solid #37404c;
+  background: #151921;
+  color: #ecf1fa;
+  box-shadow: 0 15px 60px #0008;
+  font: 14px/1.55 system-ui;
+}
+.sc header,
+.sc-row,
+.sc-tabs,
+.sc b,
+.sc label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.sc header,
+.sc-row {
+  justify-content: space-between;
+}
+.sc strong {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+}
+.sc span,
+.sc b svg,
+.sc [role="status"] {
+  color: #75efcf;
+}
+.sc p,
+.sc details {
+  color: #a7b2c3;
+  font-size: 13px;
+  margin: 12px 0;
+}
+.sc button:disabled {
+  opacity: 0.52;
+  cursor: default;
+}
+.sc .cta {
+  width: 100%;
+  padding: 12px;
+}
+.sc-tabs button {
+  flex: 1;
+}
+.sc button[aria-pressed="true"] {
+  background: #22433f;
+  color: #8cf7d9;
+}
+.sc section {
+  border-top: 1px solid #343b45;
+  padding-top: 18px;
+  margin-top: 18px;
+}
+.sc textarea,
+.sc input:not([type="checkbox"]) {
+  background: #0d1016;
+  width: 100%;
+  border: 1px solid #363f50;
+  padding: 11px;
+  border-radius: 9px;
+  color: white;
+  font: inherit;
+  margin: 12px 0;
+  box-sizing: border-box;
+}
+.sc textarea {
+  min-height: 96px;
+  resize: vertical;
+}
+.sc input {
+  accent-color: #64e8c6;
+}
+.sc label {
+  font-size: 13px;
+  margin: 10px 0;
+}
+.sc-row {
+  margin: 8px 0;
+}

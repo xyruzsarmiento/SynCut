@@ -1,53 +1,49 @@
 # SynCut
 
-**Planning stage** · A local video editor where a team of AI agents turns a brief into a rough cut you can keep editing.
+A local browser video editor with an optional AI rough-cut assistant. Import footage, select a clip, open **Swarm**, and choose which cuts to apply. The result stays editable in the multitrack timeline.
 
-> “Gawin mong 45-second Reel. Unahin ’yung punchline, tanggalin ang dead air, pero iwan ang pause bago ang reveal. Lagyan ng Taglish captions.”
+## Start on Windows
 
-## First experience
+Install [Node.js 24 LTS](https://nodejs.org/), [Git](https://git-scm.com/downloads), [FFmpeg](https://ffmpeg.org/download.html) on PATH and Chrome. Open a new terminal.
 
-Import footage, optionally add a separate voiceover or script, and enter a brief. Review a draft beside the original. Click a proposed change to hear the cut in context. Keep the opening, reject a zoom, fix a word, then ask for a tighter ending. Locked clips and manually corrected captions survive the next pass. Export only when ready.
+```powershell
+git clone https://github.com/xyruzsarmiento/SynCut.git
+cd SynCut
+.\Start-SynCut.cmd
+```
 
-Start with a Windows-friendly local browser app and a loopback Node service. Put media on the left, a vertical or landscape preview in the center, chat and proposed changes on the right, and a resizable multitrack timeline below. Support manual editing without a Groq key. Desktop packaging can follow the first working export.
+The launcher downloads and builds the pinned editor on first use. Allow several minutes and a few GB of free disk space. Keep the terminal open while editing. Stop with Ctrl+C. The local address is [127.0.0.1:4788](http://127.0.0.1:4788).
 
-## Which editor to build on
+For a manual install or after pulling updates, run these commands in the repo.
 
-| Candidate | What we can reuse | Main tradeoff |
-| --- | --- | --- |
-| [Timeline Studio](https://github.com/MartinDelophy/ai-video-editor) · MIT | Multitrack browser editor, editable project files, revision checks and predicted diffs | Prove the open browser project and file-based agent commands can stay in sync. |
-| [OpenChatCut](https://github.com/0xsline/OpenChatCut) · AGPL-3.0 | Conversational editing, transcript tools and desktop workflow | Existing Remotion pipeline adds integration work. Review AGPL terms before reuse. |
-| [clawnify/OpenCut](https://github.com/clawnify/OpenCut) · MIT | HyperFrames composition and scrubbing | More work to establish the transcript and command workflow. |
+```sh
+npm ci
+npm run build
+npm start
+```
 
-**Recommendation** — prototype on Timeline Studio. Record the upstream commit, retain its [MIT notice](https://github.com/MartinDelophy/ai-video-editor/blob/main/LICENSE), and audit optional model licenses before bundling. No upstream code has been imported. If the browser bridge fails, test the same trim and undo flow in OpenChatCut before committing to a port.
+## Try a first edit
 
-## How the swarm edits
+1. Choose English on first launch. Upload a video with speech and a quiet pause. Select it on the Visuals track. Swarm accepts an unmodified 1× video up to five minutes long from a file up to 1 GiB. Cut before adding transitions, effects or speed changes.
+2. Open **Swarm → Local cuts → Find pauses**. FFmpeg measures internal quiet gaps of at least 0.7 seconds below −36 dB and preserves 140 ms on each side. Inspect the times, jump to a cut and uncheck any pause you want to keep.
+3. Check the timeline ripple setting before applying. With ripple off, other tracks can stay in place. **Apply to timeline** uses the editor's review and undo system. Use Ctrl+Z to revert. A changed project or selection requires a new analysis.
+4. Type an opening line under **HyperFrames title**. Render and import a 2.5-second animated MP4 in portrait or landscape. Place the imported asset on your timeline. HyperFrames may download a browser on first use. If needed set the Chrome path in .env.
+5. Use **Export video → Start export**. The timeline uses the browser's encoder. MP4 availability depends on browser and hardware. WebM is also available.
 
-One coordinator owns a draft. Specialists return typed proposals against a fixed project revision. They can share one Groq model with separate instructions and budgets.
+## Optional Groq editing
 
-1. **Director** reads the brief and project inventory. Record the target length, aspect ratio, protected moments, selected range and locked tracks.
-2. **Story editor and audio editor** work in parallel. One ranks hooks and complete thoughts with source word IDs. The other measures silence and flags clipped speech or intentional pauses. Keep uncertain cuts for review.
-3. **Coordinator** resolves overlaps. Locks take priority, then explicit instructions, then suggestions. Preserve linked audio and video. Build a source-to-output time map for every retained interval, including reordered clips.
-4. **Caption and motion agents** work in parallel on the resolved cut. Group words into readable two-line phrases, preserve code-switching, and propose restrained titles or emphasis. Keep speaker labels editable. Leave unknown speakers unassigned. A narrator line must never trigger character animation.
-5. **Reviewer** checks bounds, overlaps, target duration, caption placement and sync. Report unresolved conflicts. Allow one repair pass, then return the valid draft with warnings.
+Local cuts, manual editing and title creation require no Groq subscription or key. To enable cloud editing, create a [Groq key](https://console.groq.com/keys), copy .env.example to .env, fill in GROQ_API_KEY and restart. Keep the key private. Provider quotas and billing depend on your account.
 
-Show agent progress, cancellation and estimated request usage. Cache transcripts by media hash and settings. Rerunning captions should reuse the cuts and transcript. On timeout or rate limit, preserve the last valid draft and offer retry for just the failed step.
+Select **Swarm → Groq AI**, enter a brief and run. Try “Tanggalin ang paulit-ulit na salita. Iwan ang pause bago ang punchline.”
 
-## Integration design
+- The browser sends the source file to the local Node process. FFmpeg extracts only the selected interval's audio. Groq receives audio for multilingual Whisper transcription, then the brief and indexed transcript for two parallel editors. The story editor also receives silence times. SynCut's Swarm does not send video frames to Groq.
+- Story suggests internal filler cuts and a title. Caption groups words without translating. The local reviewer rejects invalid indices and overlapping proposals. Speech cuts start unchecked. New captions require an empty unlocked caption track. Existing captions are protected from replacement.
+- The server holds up to eight transcripts in memory for reuse until restart. Temporary working files are removed after each job. On rate limits wait and retry or switch to Local cuts. Other optional upstream plugins may have separate network and billing requirements.
 
-- **[Groq speech](https://console.groq.com/docs/speech-to-text)** — send extracted audio for multilingual transcription with verbose JSON and word plus segment timestamps. Offset and deduplicate overlapping chunks. Benchmark Filipino and Taglish names against a hand-checked transcript. Use [structured outputs](https://console.groq.com/docs/structured-outputs) on a supported model for proposals and validate every response locally.
-- **[FFmpeg](https://ffmpeg.org/ffmpeg-filters.html) and ffprobe** — inspect streams, generate proxies and waveforms, detect silence, extract speech audio, mix levels and encode the final H.264/AAC MP4. Detect silence on dialogue before adding music. Keep original media untouched.
-- **[HyperFrames](https://github.com/heygen-com/hyperframes)** — render approved HTML/CSS motion templates for titles, highlighted captions and lower thirds. Store template ID, editable text, style and timing in the project. Test transparent overlays against a known background before adopting that path. If alpha fails, render the picture with graphics together, then mux the audio with FFmpeg.
-- **[Editor command contract](https://github.com/MartinDelophy/ai-video-editor/blob/main/skills/edit-timeline-studio/references/command-contract.md)** — snapshot current state, map proposals to supported commands and run `project.diff`. Preview a separate draft. On acceptance recheck `baseRevision`, then use `project.run` on a copy and load it as one undoable change. Replan stale drafts. Deduplicate operation IDs. Keep the timeline authoritative for preview and export.
-- **Privacy and control** — disclose the audio, transcript and brief sent to Groq before enabling cloud processing. Keep video local by default. Store credentials outside browser bundles, logs and Git. The local service resolves asset IDs and accepts only validated operations. Agents cannot supply shell commands, paths or executable templates.
+## Scope and testing
 
-## Build order and release checks
+This is an early desktop-browser build. The AI uses speech and silence. It cannot yet evaluate shots, reorder a story, guarantee an exact duration or run a local LLM. HyperFrames currently creates title clips. Captions are native editor cues. See [the longer-term plan](PLAN.md).
 
-| Stage | Demonstration | Pass condition |
-| --- | --- | --- |
-| 1 · Editor bridge | Import two clips, propose a trim, preview, apply, undo and reopen. | Undo restores original timing. A manual trim made during planning invalidates the draft. |
-| 2 · First AI cut | Turn a 90-second Taglish talking-head clip into a 45-second vertical draft with a protected pause. | Within two seconds of target or explain the conflict. No cut through a spoken word. A rejected cut stays out on retry. |
-| 3 · Captions and motion | Reorder the hook, correct a name, add word highlights and a title. | Corrected text survives regeneration. Check first, middle and last cues against mapped timestamps within one frame at 30 fps. |
-| 4 · Export | Render 1080 × 1920 and 1920 × 1080 from the same project. | Probe dimensions, audio and duration. Compare sampled preview and export frames for crop, fonts and timing. Reopen and edit after export. |
-| 5 · Resilience | Cancel a job, simulate a Groq limit and reopen a project with missing footage. | Preserve edits, relink media and resume without duplicate operations. |
+Run `npm test` for timing, proposal checks, mock Groq requests and transcript reuse. Linux Chromium smoke testing covered import, pause removal, undo, MP4 export, simulated caption placement and HyperFrames title import. Windows and live Groq requests still need validation.
 
-Start with speech-led footage. Automated visual B-roll selection, face tracking, generated media and an installer can wait until the first export passes. Test on real footage before claiming Taglish accuracy or render speed.
+The build fetches [Timeline Studio at 1944e26](https://github.com/MartinDelophy/ai-video-editor/tree/1944e269faa7172670533228fbc6d06d652a23b0) into .studio, applies SynCut's React integration and builds static assets. Keep edits in src and setup.mjs because .studio is generated. See [upstream MIT notice](TIMELINE-STUDIO-LICENSE.txt) and [model terms](https://github.com/MartinDelophy/ai-video-editor/blob/1944e269faa7172670533228fbc6d06d652a23b0/MODEL_LICENSES.md).

@@ -1,0 +1,7 @@
+.codex/
+.studio/
+node_modules/
+.env*
+!.env.example
+*.mp4
+*.timeline
