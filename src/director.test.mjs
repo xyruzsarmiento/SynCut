@@ -87,3 +87,27 @@ test("dark reference colors are lifted and bright accents retained", async () =>
   assert.equal(captionAccent("#ffff00"), "#ffff00");
   assert.ok(parseInt(captionAccent("#0000ff").slice(1, 3), 16) > 140);
 });
+
+test("local preset uses an opening hook without a transcript and respects graphics off", () => {
+  const style = { mode: 2, pace: 2, hook: "  for I am DOOM  ", poster: true };
+  assert.equal(direct(asset, style, {}).beats[0].label, "for I am DOOM");
+  assert.equal(
+    direct(asset, { ...style, graphics: false }, {}).beats.length,
+    0,
+  );
+});
+test("poster phrases use the edited speech clock", () => {
+  const style = { mode: 2, pace: 2, poster: true };
+  const words = [
+    { start: 0, end: 0.8, word: "Hello" },
+    { start: 7, end: 7.8, word: "World" },
+  ];
+  const plan = direct(asset, style, {
+    words,
+    cuts: [{ start: 1, end: 3, enabled: true }],
+  });
+  assert.deepEqual(plan.beats.slice(0, 2), [
+    { time: 0, label: "Hello" },
+    { time: 5, label: "World" },
+  ]);
+});

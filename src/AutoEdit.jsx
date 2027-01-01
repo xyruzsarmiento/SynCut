@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import { derive, modes } from "./style.mjs";
+import { Desk, ExportPreview } from "./Desk.jsx";
+import { derive, modes, presets } from "./style.mjs";
 import { sample } from "./sample.mjs";
 import { currentSource } from "./director.mjs";
 import { produce } from "./layers.js";
@@ -12,7 +13,7 @@ function load() {
     const saved = JSON.parse(localStorage.getItem(key));
     if (Array.isArray(saved?.styles)) return saved;
   } catch {}
-  return { styles: [], active: "" };
+  return { styles: [], active: presets[0].id };
 }
 function Settings({ config, save, close, source, hasVisuals }) {
   const [applyNow, choose] = useState(!!source);
@@ -300,12 +301,23 @@ export function useAutoEdit(editor) {
     [open, show] = useState(false);
   const [queue, setQueue] = useState([]),
     [phase, status] = useState("");
-  const active = config.styles.find((s) => s.id === config.active);
+  const [studio, toggle] = useState(true);
+  const focus = studio && !editor.isCompactViewport;
+  const [tab, setTab] = useState("Media");
+  const styles = [
+    ...config.styles,
+    ...presets.map((p) => config.options?.[p.id] || p),
+  ];
+  const active = styles.find((s) => s.id === config.active);
   const latest = useRef(editor);
   latest.current = editor;
   const job = queue[0];
+  const [events, log] = useState([]);
   const [result, report] = useState("");
-  const runtime = open ? editor.getBrowserRuntimeProject() : null;
+  const runtime =
+    open || (focus && ["Edit", "Styles"].includes(tab))
+      ? editor.getBrowserRuntimeProject()
+      : null;
   const source =
     runtime && !job ? currentSource(runtime, editor.userAssets) : null;
   useEffect(() => {
@@ -321,12 +333,16 @@ export function useAutoEdit(editor) {
     const jobs = assets
       .filter((a) => ["image", "video"].includes(a.type))
       .map((a) => ({ id: a.id, style: active, name: a.name }));
+    if (jobs.length) setTab("Edit log");
     if (jobs.length) setQueue((q) => q.concat(jobs));
     else if (assets.length) editor.notify("Audio added to library");
     return assets;
   }
   useEffect(() => {
     if (!job) return;
+    log([]);
+    status("Preparing");
+    report("");
     const ctl = new AbortController();
     const { signal } = ctl;
     let timer;
@@ -359,7 +375,10 @@ export function useAutoEdit(editor) {
           job.style,
           signal,
           (message) => {
-            if (!signal.aborted) status(message);
+            if (!signal.aborted) {
+              status(message);
+              log((lines) => [...lines, message]);
+            }
           },
           speech,
         )
@@ -380,43 +399,86 @@ export function useAutoEdit(editor) {
       clearTimeout(timer);
     };
   }, [job]);
+  function save(next, apply = false) {
+    const replace = apply ? signature(editor) : null;
+    next = { ...config, ...next };
+    localStorage.setItem(key, JSON.stringify(next));
+    setConfig(next);
+    if (replace && source) {
+      setTab("Edit log");
+      setQueue([
+        {
+          replace,
+          id: source.id,
+          name: source.name,
+          style:
+            next.options?.[next.active] ||
+            next.styles.find((s) => s.id === next.active),
+        },
+      ]);
+    } else if (!next.active) setQueue([]);
+    show(false);
+  }
+  function change(style, apply) {
+    const next = { active: style?.id || "" };
+    if (style?.id.startsWith("preset-"))
+      next.options = { ...config.options, [style.id]: style };
+    else if (style)
+      next.styles = config.styles.map((s) => (s.id === style.id ? style : s));
+    try {
+      save(next, apply);
+    } catch {
+      editor.notify("Cannot save style in this browser");
+    }
+  }
   return {
+    focus,
+    panel: focus && (
+      <Desk
+        {...{
+          editor,
+          styles,
+          active,
+          source,
+          change,
+          tab,
+          setTab,
+          phase,
+          events,
+          job,
+          result,
+        }}
+        settings={() => show(true)}
+        manual={() => toggle(false)}
+      />
+    ),
     importFiles,
     open: () => show(true),
     button: (
-      <button
-        className="sc-open"
-        data-on={!!active}
-        title={active?.name || "Set up automatic editing"}
-        onClick={() => show(true)}
-      >
-        {active ? "✦ " + active.name : "✦ Auto edit"}
-      </button>
+      <>
+        <button
+          className="sc-open"
+          data-on={!!active}
+          title={active?.name || "Set up automatic editing"}
+          onClick={() => show(true)}
+        >
+          {active ? "✦ " + active.name : "✦ Auto edit"}
+        </button>
+        <button className="sc-switch" onClick={() => toggle(!focus)}>
+          {focus ? "Full editor" : "Auto studio"}
+        </button>
+      </>
     ),
     ui: (
       <>
+        <ExportPreview />
         {open && (
           <Settings
             config={config}
             source={source}
             hasVisuals={!!runtime.visualSegments.length}
             close={() => show(false)}
-            save={(next, apply) => {
-              const replace = apply ? signature(editor) : null;
-              localStorage.setItem(key, JSON.stringify(next));
-              setConfig(next);
-              if (replace)
-                setQueue([
-                  {
-                    replace,
-                    id: source.id,
-                    name: source.name,
-                    style: next.styles[0],
-                  },
-                ]);
-              else if (!next.active) setQueue([]);
-              show(false);
-            }}
+            save={save}
           />
         )}
         {!job && result && (

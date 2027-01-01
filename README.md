@@ -1,6 +1,6 @@
 # SynCut
 
-A local browser video editor. Save a reference style to edit new imports automatically, or use **Swarm** to review individual cuts. Both workflows leave an editable timeline.
+A local browser video editor. Drop a clip for an automatic first edit, save a custom look from three references, or use **Swarm** to review individual cuts. Both workflows leave an editable timeline.
 
 ## Start on Windows
 
@@ -22,7 +22,20 @@ npm run build
 npm start
 ```
 
-## Edit on drop
+## Auto studio
+
+On a fresh browser profile Talking head is active. Drop a video or photo directly into SynCut. Existing saved styles and an explicit off setting take precedence. Automatic editing starts on import. Export stays manual so you can review the result.
+
+At desktop widths of at least 1280 pixels, the preview sits beside four tabs.
+
+- **Media** selects a saved style or built-in preset and imports footage. Add your own background music after the edit. Music is a separate track and blocks rebuilding the draft until removed.
+- **Edit** saves an optional opening title, graphics, sound effects and Groq preferences per style. With Groq enabled you can also enter a story brief. An opening title needs graphics enabled.
+- **Styles** changes accent, graphic font, pacing and poster typography. Poster words puts the last word in large type under a smaller lead-in. Enter an opening title or enable Groq for spoken phrases. Poster mode uses local graphics instead of the HyperFrames title. **Use this on draft** rebuilds an eligible single source.
+- **Edit log** shows processing steps, then source frames around a removed section, counts and timeline events. Click a row to seek. Cut information describes the original auto edit and may become outdated after manual trims.
+
+Use **Full editor** to access the media library and inspectors. **Auto studio** switches back. Smaller windows use the regular editor and the auto-edit settings shortcut. After video export you can play the file, download a second copy or return to the timeline.
+
+## Save a reference style
 
 1. Choose **Settings → Auto edit** or the **✦ Auto edit** shortcut. Name your style and choose Talking head, Storytelling or Motion graphics. These presets control zoom strength, timing and caption size.
 2. Add three reference photos or browser-playable videos. SynCut estimates framing, warmth, saturation and an accent color. It samples video frames twice per second for up to 20 seconds to estimate motion and pacing. Photo-only styles use preset timing. This approximates a look. It doesn't generate illustrations, recreate specific graphics or copy soundtracks.
@@ -32,7 +45,7 @@ npm start
 
 ### What happens after import
 
-SynCut samples up to 64 frames across each source to estimate color differences and locate large visual changes. FFmpeg detects quiet sections. When enabled, Groq transcribes speech and runs story and caption requests in parallel. The local planner maps the retained phrases and visual changes to the shortened timeline. Animated graphics and synthesized taps or sweeps appear on separate editable tracks. Without speech analysis, the graphics are focus accents. With speech analysis, they can include title and phrase overlays. Motion graphics mode can render a HyperFrames title for clips at least 2.5 seconds long. Rendering can take time. If the renderer fails, a locally animated text overlay takes its place.
+SynCut samples up to 64 frames across each source to estimate color differences and locate large visual changes. FFmpeg detects quiet sections. When enabled, Groq transcribes speech and runs story and caption requests in parallel. The local planner maps the retained phrases and visual changes to the shortened timeline. Animated graphics and synthesized taps or sweeps appear on separate editable tracks. Without speech analysis, the graphics use focus accents and any opening title you provide. With speech analysis, they can include title and phrase overlays. Motion graphics mode can render a HyperFrames title for clips at least 2.5 seconds long. Rendering can take time. If the renderer fails, a locally animated text overlay takes its place.
 
 The progress message shows the current stage. The editor checks duration, caption timing and generated media before applying a single undoable edit. A summary counts cuts, captions, graphics and sounds. Mixed timelines, independent tracks and pre-trimmed originals are excluded from rebuilding. Existing drafts created by this version can be rebuilt if their original source is still available and their generated tracks are unlocked.
 

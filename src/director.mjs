@@ -97,8 +97,15 @@ export function direct(asset, style, data, scenes = []) {
     beats.push({ time, label });
   }
   if (style.graphics !== false) {
-    insert(0, data.title || "");
+    insert(
+      0,
+      style.hook?.trim() ||
+        data.title ||
+        (style.poster ? cues[0]?.text : "") ||
+        "",
+    );
     for (const item of data.callouts || []) insert(map(item.time), item.text);
+    if (style.poster) for (const cue of cues) insert(cue.start, cue.text);
     for (const time of scenes) insert(map(time));
     for (const range of ranges.slice(1)) insert(map(range.start));
     if (style.mode === 2)

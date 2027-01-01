@@ -105,3 +105,19 @@ export function retained(duration, cuts) {
   }
   return [...ranges, { start, duration: duration - start }];
 }
+
+export const presets = [...modes, "Poster words"].map((name, i) => ({
+  id: "preset-" + i,
+  name,
+  mode: Math.min(i, 2),
+  poster: i === 3,
+  refs: [],
+  accent: ["#ffe052", "#ffc394", "#5fffd1", "#ff2721"][i],
+  pace: [3, 4.2, 2.1, 3.1][i],
+  zoom: [0.08, 0.055, 0.18, 0.14][i],
+  ratioId: "9:16",
+  colorGrade: {
+    temperature: [0, 8, -3, -6][i],
+    saturation: [6, 2, 12, -20][i],
+  },
+}));

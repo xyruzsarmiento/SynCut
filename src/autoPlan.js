@@ -17,7 +17,8 @@ export async function speech(asset, style, signal) {
           modes[style.mode] +
           ", " +
           style.pace +
-          "s rhythm. Preserve Taglish, natural pauses and emphasis.",
+          "s rhythm. Preserve Taglish, natural pauses and emphasis. " +
+          (style.brief || ""),
       };
       const res = await fetch("/api/" + engine, {
         method: "POST",
@@ -80,7 +81,11 @@ export function applyImport(editor, asset, style, plan, replace) {
     ...createVisualSegment(duration, asset),
     sourceStart: start,
     sourceDuration: duration,
-    generationMetadata: { syncut: batch },
+    generationMetadata: {
+      syncut: batch,
+      styleName: style.name,
+      removed: plan.cuts[i],
+    },
     keyframes: movement(style, duration, !!((index + i) % 2)),
     colorGrade: plan.grade,
   }));
@@ -125,7 +130,7 @@ export function applyImport(editor, asset, style, plan, replace) {
           paddingX: 5,
           paddingY: 3,
           backgroundColor: "#070a12",
-          backgroundOpacity: 0.48,
+          backgroundOpacity: style.poster ? 0 : 0.48,
           textColor: "#ffffff",
           textStrokeColor: "#000000",
           textStrokeWidth: 2,

@@ -6,6 +6,7 @@ const cwd = ".studio";
 const run = (cmd, args) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
 const inputs = [
   "AutoEdit.jsx",
+  "Desk.jsx",
   "auto.css",
   "style.mjs",
   "sample.mjs",
@@ -66,7 +67,13 @@ patch(
     s
       .replace(
         "const webMcp = useWebMcpEditor",
-        `const dropStyle=useDropStyle({userAssets,handleFiles,isEditorBusy,getProjectSnapshot,getBrowserRuntimeProject,applyBrowserReview,rippleEditing,trackLocks,captionTimeline,notify});
+        `const dropStyle=useDropStyle({isCompactViewport,musicName,musicBlob,addMusic:async file=>{
+       if(trackLocks.music || isEditorBusy())return notify("Unlock the music track and wait for the editor to be idle")
+       try{
+         const decoded=await decodeWaveform(file,96)
+         replaceMusic(file,decoded.duration,decoded.peaks,file.name,"Music added",{focusAudio:false})
+       }catch{notify("Could not decode music")}
+    },visualSegments,visualOverlaySegments,captionSegments,audioSegments,fileInputRef,seekTo,userAssets,handleFiles,isEditorBusy,getProjectSnapshot,getBrowserRuntimeProject,applyBrowserReview,rippleEditing,trackLocks,captionTimeline,notify});
     const webMcp = useWebMcpEditor`,
       )
       .replace(
@@ -75,6 +82,14 @@ patch(
         if(c.generatedBy!=="SynCut"||!c.blob||c.src)return c;
         const src=URL.createObjectURL(c.blob);imageUrlRefs.current.add(src);return {...c,src}
       })];`,
+      )
+      .replace(
+        "editor-grid ${compactRail",
+        'editor-grid ${dropStyle.focus ? "sc-focus" : ""} ${compactRail',
+      )
+      .replace(
+        "<EditorSidebar model={{",
+        "{dropStyle.panel}<EditorSidebar model={{",
       )
       .replace("handleFiles(files);", "dropStyle.importFiles(files);")
       .replace(
@@ -91,6 +106,12 @@ patch(
         swarm={<Swarm {...{clip:selectedVisualSegment, version:historySignature, getProjectSnapshot,
         getBrowserRuntimeProject, applyBrowserReview, rippleEditing, handleFiles, isEditorBusy, seekTo, captionSegments, captionTimeline, trackLocks, audioSegments}} />}`,
       ),
+);
+patch("src/hooks/useVideoExport.js", (s) =>
+  s.replace(
+    "downloadBlob(blob, fileName);",
+    '$& window.dispatchEvent(new CustomEvent("syncut-export",{detail:{blob,fileName}}));',
+  ),
 );
 patch("src/components/Topbar.jsx", (s) =>
   s

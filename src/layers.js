@@ -6,10 +6,27 @@ import { direct, verify } from "./director.mjs";
 async function graphic(label, style) {
   const canvas = document.createElement("canvas");
   canvas.width = 1200;
-  canvas.height = label ? 210 : 260;
+  canvas.height = label ? (style.poster ? 520 : 210) : 260;
   const ctx = canvas.getContext("2d");
   const accent = style.accent;
-  if (label) {
+  if (label && style.poster) {
+    const words = label.trim().split(/\s+/),
+      key = words.pop().toUpperCase();
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.shadowColor = "#000b";
+    ctx.shadowBlur = 26;
+    ctx.shadowOffsetY = 9;
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 94px " + (style.font || "Arial");
+    ctx.fillText(words.join(" "), 600, 100, 1070);
+    ctx.fillStyle = accent;
+    ctx.font = "1000 300px " + (style.font || "Arial");
+    ctx.strokeStyle = accent;
+    ctx.lineWidth = 6;
+    ctx.strokeText(key, 600, words.length ? 325 : 260, 1110);
+    ctx.fillText(key, 600, words.length ? 325 : 260, 1110);
+  } else if (label) {
     ctx.fillStyle = "#10151eee";
     ctx.beginPath();
     ctx.roundRect(16, 12, 1168, 186, 34);
@@ -19,7 +36,7 @@ async function graphic(label, style) {
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.font = "bold 94px Arial";
+    ctx.font = "bold 94px " + (style.font || "Arial");
     ctx.fillText(label, 612, 108, 1040);
   } else {
     // Transparent focus brackets animate over a scene without hiding the subject.
@@ -96,6 +113,7 @@ export async function produce(asset, style, signal, status, speech) {
       !i &&
       beat.label &&
       style.mode === 2 &&
+      !style.poster &&
       style.hyper !== false &&
       plan.length >= 2.5
     ) {
@@ -115,7 +133,7 @@ export async function produce(asset, style, signal, status, speech) {
         video ? 2.5 : beat.label ? 2 : 0.72,
       );
     const scale = video ? 0.8 : beat.label ? 0.79 : 0.91;
-    const y = beat.label ? (video ? -29 : -30) : 0;
+    const y = style.poster ? 0 : beat.label ? (video ? -29 : -30) : 0;
     plan.overlays.push(
       createVisualOverlaySegment(
         {
