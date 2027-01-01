@@ -1,6 +1,6 @@
 # SynCut
 
-A local browser video editor with an optional AI rough-cut assistant. Import footage, select a clip, open **Swarm**, and choose which cuts to apply. The result stays editable in the multitrack timeline.
+A local browser video editor. Save a reference style to edit new imports automatically, or use **Swarm** to review individual cuts. Both workflows leave an editable timeline.
 
 ## Start on Windows
 
@@ -22,7 +22,19 @@ npm run build
 npm start
 ```
 
-## Try a first edit
+## Edit on drop
+
+1. Choose **Settings → Auto edit** or the **✦ Auto edit** shortcut. Name your style and choose Talking head, Storytelling or Motion graphics. These presets control zoom strength, timing and caption size.
+2. Add three reference photos or browser-playable videos. SynCut estimates framing, warmth, saturation and an accent color. It samples video frames twice per second for up to 20 seconds to estimate motion and pacing. Photo-only styles use preset timing. This approximates a look. It doesn't generate illustrations, recreate specific graphics or copy soundtracks.
+3. Optionally enable Groq captions for this style. This sends audio from future eligible video imports to Groq through the local server. Leave it off for local editing.
+4. Click **Save & activate** once. The shortcut shows the active name. Drop files into the media panel or canvas, or use the file picker. SynCut queues them in order and appends each result automatically. The first visual sets the canvas ratio and fills the frame, which can crop edges. Later imports keep the project ratio.
+5. Edit the keyframes, cuts and captions directly. Ctrl+Z undoes one completed import at a time. **Cancel all** stops pending imports and keeps the files in the library. Use **Turn off** to restore manual imports. Choose **＋ New style** to save another profile.
+
+Styles, reference filenames, small thumbnails and measurements stay in this browser across projects. Clearing site data removes them. Reference files stay outside your timeline and are never sent to Groq. Audio-only imports stay in the library unless dropped on a music track.
+
+For videos up to five minutes and 1 GiB, FFmpeg checks pauses. Groq can protect pauses and add timed captions where the caption track is available. Auto edit leaves proposed spoken-word deletions out. If Groq fails, SynCut tries local trimming. Silent videos, larger files and failed audio analysis still get visual edits. Processing time depends on the files and hardware.
+
+## Review cuts manually
 
 1. Choose English on first launch. Upload a video with speech and a quiet pause. Select it on the Visuals track. Swarm accepts an unmodified 1× video up to five minutes long from a file up to 1 GiB. Cut before adding transitions, effects or speed changes.
 2. Open **Swarm → Local cuts → Find pauses**. FFmpeg measures internal quiet gaps of at least 0.7 seconds below −36 dB and preserves 140 ms on each side. Inspect the times, jump to a cut and uncheck any pause you want to keep.

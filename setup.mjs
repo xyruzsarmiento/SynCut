@@ -4,7 +4,16 @@ import { existsSync, writeFileSync, copyFileSync } from "node:fs";
 const pin = "1944e269faa7172670533228fbc6d06d652a23b0";
 const cwd = ".studio";
 const run = (cmd, args) => execFileSync(cmd, args, { cwd, stdio: "inherit" });
-const inputs = ["Swarm.jsx", "swarm.css", "timing.mjs"];
+const inputs = [
+  "AutoEdit.jsx",
+  "auto.css",
+  "style.mjs",
+  "sample.mjs",
+  "autoPlan.js",
+  "Swarm.jsx",
+  "swarm.css",
+  "timing.mjs",
+];
 const stamp = cwd + "/dist/.syncut-built";
 const hash = digest([
   "setup.mjs",
@@ -51,24 +60,43 @@ function patch(path, fn) {
 patch(
   "src/App.jsx",
   (s) =>
-    'import {Swarm} from "./Swarm.jsx";\n' +
-    s.replace(
-      "<Topbar",
-      `<Topbar
+    'import {useAutoEdit as useDropStyle} from "./AutoEdit.jsx";\nimport {Swarm} from "./Swarm.jsx";\n' +
+    s
+      .replace(
+        "const webMcp = useWebMcpEditor",
+        `const dropStyle=useDropStyle({userAssets,handleFiles,isEditorBusy,getProjectSnapshot,getBrowserRuntimeProject,applyBrowserReview,rippleEditing,trackLocks,captionTimeline,notify});
+    const webMcp = useWebMcpEditor`,
+      )
+      .replace("handleFiles(files);", "dropStyle.importFiles(files);")
+      .replace(
+        "handleFiles(event.target.files);",
+        "dropStyle.importFiles(event.target.files);",
+      )
+      .replace(
+        "handleCaptionPositionChange, handleFiles,",
+        "handleCaptionPositionChange, handleFiles:dropStyle.importFiles,",
+      )
+      .replace(
+        "<Topbar",
+        `{dropStyle.ui}<Topbar dropStyle={dropStyle}
         swarm={<Swarm {...{clip:selectedVisualSegment, version:historySignature, getProjectSnapshot,
         getBrowserRuntimeProject, applyBrowserReview, rippleEditing, handleFiles, isEditorBusy, seekTo, captionSegments, captionTimeline, trackLocks, audioSegments}} />}`,
-    ),
+      ),
 );
 patch("src/components/Topbar.jsx", (s) =>
   s
-    .replace("function Topbar({", "function Topbar({swarm,")
+    .replace("function Topbar({", "function Topbar({swarm,dropStyle,")
+    .replace(
+      '<div className="settings-panel">',
+      '$&<button className="sc-open" onClick={()=>{setShowSettings(false);dropStyle.open()}}>✦ Auto edit</button>',
+    )
     .replace(
       /<img className="studio-brand".*?\/>/,
       '<strong style={{color:"#76ead2",letterSpacing:"-.6px",fontSize:18}}>SynCut</strong>',
     )
     .replace(
       /<nav className="topbar-community-links"[\s\S]*?<\/nav>/,
-      "{swarm}",
+      "{dropStyle.button}{swarm}",
     ),
 );
 patch("index.html", (s) =>

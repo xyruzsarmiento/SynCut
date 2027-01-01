@@ -1,0 +1,179 @@
+.sc-dialog,
+.sc-job {
+  color: #eff5fa;
+  background: #171c24;
+  border: 1px solid #36404b;
+  border-radius: 20px;
+  box-shadow: 0 25px 90px #0009;
+  font: 14px/1.45 system-ui;
+  color-scheme: dark;
+}
+.sc-dialog {
+  padding: 24px;
+  width: min(520px, 94vw);
+  max-height: 92dvh;
+  margin: auto;
+}
+.sc-dialog::backdrop {
+  background: #05080ebf;
+  backdrop-filter: blur(5px);
+}
+.sc-dialog :is(header, footer),
+.sc-row,
+.sc-job {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.sc-dialog header {
+  justify-content: space-between;
+}
+.sc-dialog small {
+  color: #78edcf;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+.sc-dialog h2 {
+  font-size: 25px;
+  margin: 3px 0 0;
+  letter-spacing: -0.6px;
+}
+.sc-dialog p {
+  color: #adb9c7;
+  margin: 10px 0 16px;
+  font-size: 13px;
+}
+.sc-dialog fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.sc-dialog :is(button, select, input:not([type="checkbox"])),
+button.sc-open,
+.sc-job button {
+  background: #252d38;
+  border: 1px solid #374251;
+  border-radius: 9px;
+  color: #edf1fa;
+  padding: 9px 10px;
+  cursor: pointer;
+  font: 600 13px system-ui;
+}
+.sc-dialog button:hover,
+button.sc-open:hover {
+  border-color: #76ead2;
+}
+.sc-dialog button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.sc-dialog button[aria-pressed="true"],
+button.sc-open[data-on="true"] {
+  background: #123d35;
+  color: #81f2d5;
+  border-color: #307661;
+}
+button.sc-open {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 130px;
+}
+.sc-row {
+  margin: 0 0 16px;
+}
+.sc-row > * {
+  flex: 1;
+  min-width: 0;
+}
+.sc-dialog .sc-refs {
+  margin: 9px 0;
+  align-items: stretch;
+}
+.sc-refs label,
+.sc-dialog .sc-refs button {
+  height: 104px;
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  border-radius: 11px;
+}
+.sc-refs label {
+  display: grid;
+  place-items: center;
+  text-align: center;
+  background: #1b272e;
+  border: 1px dashed #549e91;
+  color: #79e3ca;
+  font-weight: 600;
+}
+.sc-refs input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+}
+.sc-refs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sc-refs b {
+  position: absolute;
+  right: 5px;
+  top: 5px;
+  border-radius: 50%;
+  background: #000b;
+  width: 22px;
+  line-height: 22px;
+}
+.sc-dialog i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.sc-dialog footer {
+  border-top: 1px solid #313946;
+  padding-top: 16px;
+}
+.sc-dialog button.sc-save {
+  background: #76ead2;
+  color: #062e24;
+  margin-left: auto;
+}
+.sc-dialog [role="alert"] {
+  color: #ffaca4;
+}
+.sc-job {
+  position: fixed;
+  bottom: 25px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  padding: 12px 18px;
+  width: max-content;
+  max-width: 95vw;
+}
+.sc-job span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.sc-job button {
+  white-space: nowrap;
+}
+@media (max-width: 620px) {
+  .sc-dialog {
+    padding: 16px;
+  }
+  .sc-dialog .sc-row button {
+    font-size: 11px;
+    padding: 7px 3px;
+  }
+  button.sc-open {
+    max-width: 90px;
+  }
+}
